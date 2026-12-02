@@ -1,0 +1,20 @@
+{
+	"name": "omp-tokenizer-provider",
+	"version": "1.0.0",
+	"description": "Tokenizer (tokenizer.id) provider for OMP: models, pricing, context windows and usage",
+	"type": "module",
+	"keywords": ["omp", "omp-plugin", "provider", "tokenizer"],
+	"omp": {
+		"extensions": ["./src/extension.ts"]
+	},
+	"scripts": {
+		"typecheck": "tsc -p .",
+		"test": "bun test"
+	},
+	"devDependencies": {
+		"@oh-my-pi/pi-ai": "19.4.1",
+		"@oh-my-pi/pi-coding-agent": "19.4.1",
+		"@types/node": "^24",
+		"typescript": "^5.9.3"
+	}
+}
