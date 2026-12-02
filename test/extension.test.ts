@@ -291,6 +291,88 @@ test("returns null when the usage request fails", async () => {
 	expect(await fetchUsage(usageParams, usageCtx({}, 401))).toBeNull();
 });
 
+test("reports warning in the 90-99% band", async () => {
+	const report = await fetchUsage(
+		usageParams,
+		usageCtx({
+			budgets: [
+				{
+					period: "monthly",
+					limit_usd: 5,
+					spent_usd: 4.75,
+					usd_remaining: 0.25,
+					usd_pct_used: 95,
+					alert: false,
+				},
+			],
+			balance: null,
+		}),
+	);
+	expect(report!.limits[0].status).toBe("warning");
+});
+
+test("matches catalog ids across dot and dash spellings", async () => {
+	stubApi({
+		models: () => json({ data: [{ id: "vendor.model-1", name: "vendor.model-1", kind: "llm" }] }),
+		pricing: () => json({ models: [] }),
+		publicModels: () =>
+			json({
+				models: [
+					{
+						name: "vendor-model-1",
+						model_id: "vendor-model-1",
+						input_per_m: 1,
+						output_per_m: 2,
+						cached_per_m: 0.1,
+						cache_write_per_m: 0.2,
+						context_tokens: 1000,
+						sold_out: false,
+					},
+				],
+			}),
+	});
+	const rows = await fetchDynamicModels("key");
+	expect(rows).toHaveLength(1);
+	expect(rows[0].cost).toEqual({ input: 1, output: 2, cacheRead: 0.1, cacheWrite: 0.2 });
+	expect(rows[0].contextWindow).toBe(1000);
+});
+
+test("indexes public rows by model_id when name is a display label", async () => {
+	stubApi({
+		models: () => json({ data: [{ id: "claude-haiku-5.5", name: "claude-haiku-5.5", kind: "llm" }] }),
+		pricing: () => json({ models: [] }),
+		publicModels: () =>
+			json({
+				models: [
+					{
+						name: "Claude Haiku 5.5",
+						model_id: "claude-haiku-5.5",
+						input_per_m: 1,
+						output_per_m: 2,
+					},
+				],
+			}),
+	});
+	const rows = await fetchDynamicModels("key");
+	expect(rows[0].cost).toEqual({ input: 1, output: 2, cacheRead: 0, cacheWrite: 0 });
+});
+
+test("drops non-chat roster rows", async () => {
+	stubApi({
+		models: () =>
+			json({
+				data: [
+					{ id: "chat-model", name: "chat-model", kind: "llm" },
+					{ id: "image-model", name: "image-model", kind: "image" },
+				],
+			}),
+		pricing: () => json({ models: [] }),
+		publicModels: () => json({ models: [] }),
+	});
+	const rows = await fetchDynamicModels("key");
+	expect(rows.map((row) => row.id)).toEqual(["chat-model"]);
+});
+
 type Login = (callbacks: {
 	onPrompt: (prompt: { message: string; secret?: boolean }) => Promise<string>;
 }) => Promise<unknown>;

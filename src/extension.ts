@@ -95,19 +95,17 @@ function usageStatus(alert: boolean | undefined, fraction: number | undefined) {
 	return "ok" as const;
 }
 
-type Cost = { input: number; output: number; cacheRead: number; cacheWrite: number };
-
 /**
  * Row OMP accepts at runtime. Omitted capability/limit fields (`input`,
  * `reasoning`, `maxTokens`) are filled from the bundled catalog by
  * `finalizeCustomModel(useDefaults)`, even though the published
  * `ProviderModelConfig` type declares them required.
  */
-export type DynamicModelRow = {
+type DynamicModelRow = {
 	id: string;
 	name: string;
 	api: string;
-	cost?: Cost;
+	cost?: { input: number; output: number; cacheRead: number; cacheWrite: number };
 	contextWindow?: number;
 };
 
@@ -149,7 +147,7 @@ export async function fetchDynamicModels(apiKey: string | undefined): Promise<Dy
 	const [modelsRes, prices, publicModels] = await Promise.all([
 		get("/models", apiKey),
 		loadMap<PriceRow>("/pricing", apiKey, (row) => row.model),
-		loadMap<PublicRow>("/public/models", apiKey, (row) => row.name ?? row.model_id),
+		loadMap<PublicRow>("/public/models", apiKey, (row) => row.model_id ?? row.name),
 	]);
 	if (!modelsRes.ok) return [];
 	const roster = (await modelsRes.json()) as ModelList;
@@ -319,7 +317,6 @@ export async function fetchUsage(
 		});
 	}
 
-	if (limits.length === 0) return null;
 	return {
 		provider: PROVIDER,
 		fetchedAt: Date.now(),
@@ -330,7 +327,9 @@ export async function fetchUsage(
 
 export default function (pi: ExtensionAPI) {
 	const apiKey = process.env[ENV_KEY];
-	const usage: UsageProvider = { id: PROVIDER, cacheVersion: 1, fetchUsage };
+	// Bump whenever the report shape changes; OMP otherwise serves cached
+	// reports of the old shape (up to 24 h when a refresh fails).
+	const usage: UsageProvider = { id: PROVIDER, cacheVersion: 2, fetchUsage };
 	const config: ProviderConfig = {
 		baseUrl: BASE_URL,
 		api: "openai-completions",

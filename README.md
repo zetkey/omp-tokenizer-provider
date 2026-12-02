@@ -13,6 +13,8 @@ omp plugin install github:zetkey/omp-tokenizer-provider#v1.0.0
 omp plugin link /path/to/omp-tokenizer-provider
 ```
 
+A GitHub install is a copy: update it by reinstalling (or `omp plugin upgrade`). `link` keeps a live symlink.
+
 Then sign in inside OMP:
 
 ```

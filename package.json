@@ -2,6 +2,7 @@
 	"name": "omp-tokenizer-provider",
 	"version": "1.0.0",
 	"description": "Tokenizer (tokenizer.id) provider for OMP: models, pricing, context windows and usage",
+	"license": "MIT",
 	"type": "module",
 	"keywords": ["omp", "omp-plugin", "provider", "tokenizer"],
 	"omp": {
